@@ -15,15 +15,18 @@ export class GeminiLiveClient {
   private ai: GoogleGenAI;
   private session: any;
   private config: GeminiLiveConfig;
+  private model: string;
 
-  constructor(apiKey: string, config: GeminiLiveConfig) {
-    this.ai = new GoogleGenAI({ apiKey });
+  // token: sunucudaki /api/live-token adresinden alınan tek kullanımlık token (asıl API anahtarı değil).
+  constructor(token: string, model: string, config: GeminiLiveConfig) {
+    this.ai = new GoogleGenAI({ apiKey: token, httpOptions: { apiVersion: "v1alpha" } });
+    this.model = model;
     this.config = config;
   }
 
   async connect() {
     this.session = await (this.ai as any).live.connect({
-      model: "gemini-2.0-flash-exp",
+      model: this.model,
       config: {
         responseModalities: [Modality.AUDIO],
         speechConfig: {

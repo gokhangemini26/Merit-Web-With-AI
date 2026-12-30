@@ -306,17 +306,25 @@ GİRİŞ: "Başla" komutunu aldığında, kullanıcıya HEMEN şu cümleyle baş
     }
 
     setIsConnecting(true);
-    const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+    // Asıl anahtar tarayıcıya gelmiyor: sunucudan bu oturum için tek kullanımlık token alınıyor.
+    let liveToken: { token: string; model: string } | null = null;
+    try {
+      const res = await fetch("/api/live-token", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.token) liveToken = { token: data.token, model: data.model };
+    } catch (err) {
+      console.error("Live token fetch failed", err);
+    }
 
-    if (!apiKey) {
-      setPermissionErrorMessage("API Key missing.");
+    if (!liveToken) {
+      setPermissionErrorMessage("Bağlantı kurulamadı. Lütfen tekrar deneyin.");
       setShowPermissionError(true);
       audioStream.getTracks().forEach(t => t.stop());
       setIsConnecting(false);
       return;
     }
 
-    clientRef.current = new GeminiLiveClient(apiKey, {
+    clientRef.current = new GeminiLiveClient(liveToken.token, liveToken.model, {
       systemInstruction: getSystemInstruction(),
       tools: TOOLS,
       onAudioData: (data) => {
